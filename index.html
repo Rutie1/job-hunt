@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261005a">
+<link rel="stylesheet" href="styles.css?v=20261201a">
 <script src="vendor/supabase-js-2.117.2.min.js"></script>
 </head>
 <body>
@@ -93,6 +93,31 @@
     </div>
   </section>
 
+  <!-- Rudy 的岗位 -->
+  <section id="tab-rudy" class="tab-panel">
+    <div class="stat-strip" id="rudy-stats"></div>
+    <div class="filters">
+      <select id="filter-region-rudy" aria-label="地区筛选">
+        <option value="">全部地区</option>
+        <option value="ny_metro">纽约大都会</option>
+        <option value="nc">北卡</option>
+        <option value="other_us">美国其他</option>
+      </select>
+      <button id="rudy-refresh" class="btn small">重新加载</button>
+    </div>
+    <details class="cabinet">
+      <summary>数据说明 · Rudy 的目标与标签</summary>
+      <p class="cab-note">方向：市场风险 / 信用风险 / 证券化产品 / 压力测试 / 模型风险，VP–Director 级，纽约都会区优先。每天 17:00 和萱萱的岗位同一轮自动更新，只收官网原帖并验证仍在招。</p>
+      <p class="cab-note">签证标签同萱萱那边：<span class="tag sp-sponsor">办签证 Sponsor</span> 原帖明确写提供 sponsorship；<span class="tag sp-verified">有H-1B记录</span> 原帖没写但该雇主历史办过 H-1B；<span class="tag sp-no">不办签证</span> 原帖明确不办或查不到记录。Rudy 是 H-1B，需要雇主办 transfer 并接续 PERM——标签只看 H-1B 记录，绿卡政策投递前务必和 HR / 猎头确认。</p>
+      <p class="cab-note">醒目标记：<span class="tag tag-deadline">⏳ 还有X天截止</span> 30 天内截止的岗位会自动置顶，7 天内会变成红色；<span class="tag tag-rec">⭐ 推荐投递</span> 简历匹配度 4 星以上的岗位。</p>
+      <p class="cab-note">目标范围：综合大行与外资行（纽约）、对冲基金 / 资管、私募信贷、保险、评级机构、咨询与四大的金融风险线。在"简历"页上传 Rudy 的简历后，这里的岗位点"简历匹配"会自动用他的简历。</p>
+    </details>
+    <div id="jobs-rudy" class="cards"></div>
+    <div class="toolbar" style="justify-content:center;margin-top:12px;">
+      <button id="rudy-more" class="btn small" style="display:none;">显示更多</button>
+    </div>
+  </section>
+
   <!-- 求职计划 -->
   <section id="tab-plan" class="tab-panel">
     <div class="toolbar">
@@ -163,6 +188,12 @@
       <div id="resume-master-faculty" style="margin-top:8px;"></div>
     </div>
     <div class="resume-block">
+      <h2>Rudy 的简历</h2>
+      <p class="hint">Rudy 自己求职用这份。"Rudy"页的岗位点"简历匹配"时会自动用它。上传 PDF / Word / txt，浏览器里直接解析成文字保存，不上传原文件。</p>
+      <label class="btn primary file-btn">上传 Rudy 的简历<input type="file" id="resume-upload-rudy" accept=".pdf,.docx,.txt,.md" hidden></label>
+      <div id="resume-master-rudy" style="margin-top:8px;"></div>
+    </div>
+    <div class="resume-block">
       <h2>辅助材料</h2>
       <p class="hint">新的 project、论文更新等传到这里，勾选后可一键更新简历。</p>
       <label class="btn file-btn">上传材料<input type="file" id="material-upload" accept=".pdf,.docx,.txt,.md" hidden></label>
@@ -171,6 +202,7 @@
         <select id="material-update-type" aria-label="更新到哪份简历">
           <option value="industry">更新到业界简历</option>
           <option value="faculty">更新到教职简历</option>
+          <option value="rudy">更新到 Rudy 的简历</option>
         </select>
         <button id="material-update-btn" class="btn primary" style="margin-top:8px;">用选中材料更新简历</button>
       </div>
@@ -186,6 +218,7 @@
 
 <nav class="tabbar">
   <button data-tab="tab-jobs" class="active">岗位</button>
+  <button data-tab="tab-rudy">Rudy</button>
   <button data-tab="tab-plan">求职计划</button>
   <button data-tab="tab-apps">投递管理</button>
   <button data-tab="tab-interviews">面试记录</button>
@@ -208,6 +241,6 @@
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-<script src="app.js?v=20261005a"></script>
+<script src="app.js?v=20261201a"></script>
 </body>
 </html>
