@@ -6,7 +6,7 @@ var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
 }); // 求职网站是公开匿名访问：不读写浏览器里的登录态，避免与同源其他站点的登录互相干扰
 
 var REGION_LABEL = { ny_metro: '纽约大都会', nc: '北卡', other_us: '美国其他' };
-var CATEGORY_LABEL = { quant: '量化', risk: '风险', data: '数据 / 数科', economist: '经济学家', faculty: '教职', other: '其他' };
+var CATEGORY_LABEL = { quant: '量化', risk: '风险', data: '数据 / 数科', economist: '经济学家', faculty: '教职', other: '其他', rudy: 'Rudy' };
 var SPONSOR_LABEL = { sponsor: '办签证 Sponsor', verified: '有H-1B记录', no: '不办签证' };
 var APP_STATUS = {
   interested: '感兴趣', applied: '已投递', oa: '笔试 OA',
@@ -133,7 +133,7 @@ async function loadJobs() {
     if (target) q = q.eq('target', target);
     var res = await q;
     if (res.error) throw res.error;
-    JOB_ROWS = res.data || [];
+    JOB_ROWS = (res.data || []).filter(function (j) { return j.category !== 'rudy'; });
     JOB_LIMIT = 40;
     renderJobs();
   } catch (e) {
@@ -207,7 +207,7 @@ async function addAppFromJob(jobId) {
     var ins = await sb.from('applications').insert({
       job_id: j.id, company: j.company, title: j.title,
       location: j.location, url: j.url, status: 'interested',
-      notes: '从岗位列表加入'
+      notes: j.category === 'rudy' ? 'Rudy · 从岗位列表加入' : '从岗位列表加入'
     });
     if (ins.error) throw ins.error;
     toast('已加入投递管理');
@@ -221,6 +221,66 @@ document.getElementById('jobs-refresh').addEventListener('click', loadJobs);
 document.getElementById('jobs-more').addEventListener('click', function () {
   JOB_LIMIT += 40;
   renderJobs();
+});
+
+/* ================= Rudy 的岗位（category='rudy'，版式与萱萱的岗位页一致） ================= */
+var RUDY_ROWS = [];
+var RUDY_LIMIT = 40;
+async function loadRudyJobs() {
+  var box = document.getElementById('jobs-rudy');
+  if (!box) return;
+  box.innerHTML = loadingHTML();
+  var region = document.getElementById('filter-region-rudy').value;
+  try {
+    var q = sb.from('jobs').select('*').eq('is_active', true).eq('category', 'rudy').order('posted_at', { ascending: false, nullsFirst: false }).order('discovered_at', { ascending: false }).limit(500);
+    if (region) q = q.eq('region', region);
+    var res = await q;
+    if (res.error) throw res.error;
+    RUDY_ROWS = res.data || [];
+    RUDY_LIMIT = 40;
+    renderRudyJobs();
+  } catch (e) {
+    box.innerHTML = emptyHTML('加载失败：' + e.message);
+  }
+}
+function renderRudyStats() {
+  var box = document.getElementById('rudy-stats');
+  if (!box) return;
+  var weekAgo = Date.now() - 7 * 86400000;
+  var fresh = 0, urgent = 0, rec = 0;
+  RUDY_ROWS.forEach(function (j) {
+    var d = j.posted_at || j.discovered_at;
+    if (d && new Date(d).getTime() >= weekAgo) fresh++;
+    var du = daysUntil(j.deadline);
+    if (du !== null && du >= 0 && du <= 30) urgent++;
+    if (j.is_recommended) rec++;
+  });
+  box.innerHTML =
+    jstat('在招岗位', RUDY_ROWS.length, 'c-brand') +
+    jstat('本周新增', fresh, 'c-ok') +
+    jstat('临近截止', urgent, 'c-danger') +
+    jstat('推荐投递', rec, 'c-gold');
+}
+function renderRudyJobs() {
+  var box = document.getElementById('jobs-rudy');
+  if (!box) return;
+  var rows = sortJobs(RUDY_ROWS);
+  box.innerHTML = rows.length ? rows.slice(0, RUDY_LIMIT).map(jobCard).join('') : emptyHTML('暂无岗位，每天 17:00 自动更新后会显示在这里。');
+  renderRudyStats();
+  box.querySelectorAll('[data-add-app]').forEach(function (b) {
+    b.addEventListener('click', function () { addAppFromJob(b.dataset.addApp); });
+  });
+  box.querySelectorAll('[data-match-job]').forEach(function (b) {
+    b.addEventListener('click', function () { requestMatch(b.dataset.matchJob, b.dataset.matchCat); });
+  });
+  var more = document.getElementById('rudy-more');
+  more.style.display = rows.length > RUDY_LIMIT ? '' : 'none';
+}
+document.getElementById('filter-region-rudy').addEventListener('change', loadRudyJobs);
+document.getElementById('rudy-refresh').addEventListener('click', loadRudyJobs);
+document.getElementById('rudy-more').addEventListener('click', function () {
+  RUDY_LIMIT += 40;
+  renderRudyJobs();
 });
 
 /* ================= 求职计划 ================= */
@@ -456,13 +516,14 @@ async function extractTextFromFile(file) {
   return await file.text();
 }
 
-var RESUME_TYPE_LABEL = { industry: '业界', faculty: '教职' };
+var RESUME_TYPE_LABEL = { industry: '业界', faculty: '教职', rudy: 'Rudy' };
 function resumeTypeOf(r) { return (r && r.resume_type) || 'industry'; }
 
 async function loadResumeMasters() {
   var defs = [
     { type: 'industry', box: 'resume-master-industry', empty: '还没有上传业界简历。' },
-    { type: 'faculty', box: 'resume-master-faculty', empty: '还没有上传教职简历。' }
+    { type: 'faculty', box: 'resume-master-faculty', empty: '还没有上传教职简历。' },
+    { type: 'rudy', box: 'resume-master-rudy', empty: '还没有上传 Rudy 的简历。' }
   ];
   try {
     var r = await sb.from('resumes').select('*').eq('is_master', true).order('created_at', { ascending: false });
@@ -486,8 +547,12 @@ async function loadResumeMasters() {
   }
 }
 // 同类型里找主简历；wantType 缺失时按优先级 industry > 任意一份 兜底
+// 例外：'rudy' 严格只用 Rudy 自己的简历，绝不拿萱萱的简历顶替
 function pickMaster(rows, wantType) {
   rows = rows || [];
+  if (wantType === 'rudy') {
+    return rows.filter(function (x) { return resumeTypeOf(x) === 'rudy'; })[0] || null;
+  }
   return rows.filter(function (x) { return resumeTypeOf(x) === wantType; })[0] ||
          rows.filter(function (x) { return resumeTypeOf(x) === 'industry'; })[0] ||
          rows[0] || null;
@@ -523,7 +588,7 @@ async function handleUpload(file, kind, resumeType) {
     var text = await extractTextFromFile(file);
     if (!text.trim()) { toast('没解析出文字，换一份试试'); return; }
     if (kind === 'resume') {
-      var label = resumeType === 'faculty' ? '教职' : '业界';
+      var label = resumeType === 'faculty' ? '教职' : (resumeType === 'rudy' ? 'Rudy' : '业界');
       var name = prompt('给这份' + label + '简历起个名字：', file.name.replace(/\.[^.]+$/, ''));
       if (name === null) return;
       // 先把同类型的旧主简历降级（resume_type 列还没建时全按业界处理）
@@ -557,12 +622,13 @@ async function handleUpload(file, kind, resumeType) {
 
 async function requestMatch(jobId, cat) {
   try {
-    var wantType = (cat === 'faculty') ? 'faculty' : 'industry';
+    var wantType = (cat === 'faculty') ? 'faculty' : (cat === 'rudy' ? 'rudy' : 'industry');
     var r = await sb.from('resumes').select('*').eq('is_master', true);
     if (r.error) throw r.error;
     var rows = r.data || [];
     if (!rows.length) { toast('请先在"简历"页上传简历'); switchTab('tab-resume'); return; }
     var pick = pickMaster(rows, wantType);
+    if (!pick) { toast('请先在"简历"页上传 Rudy 的简历'); switchTab('tab-resume'); return; }
     var usedType = resumeTypeOf(pick);
     var ins = await sb.from('resume_requests').insert({ type: 'match', resume_id: pick.id, job_id: jobId, status: 'pending' });
     if (ins.error) throw ins.error;
@@ -651,6 +717,11 @@ document.getElementById('resume-upload-faculty').addEventListener('change', func
   ev.target.value = '';
   if (f) handleUpload(f, 'resume', 'faculty');
 });
+document.getElementById('resume-upload-rudy').addEventListener('change', function (ev) {
+  var f = ev.target.files[0];
+  ev.target.value = '';
+  if (f) handleUpload(f, 'resume', 'rudy');
+});
 document.getElementById('material-upload').addEventListener('change', function (ev) {
   var f = ev.target.files[0];
   ev.target.value = '';
@@ -666,6 +737,7 @@ document.getElementById('material-update-btn').addEventListener('click', async f
     var rows = r.data || [];
     if (!rows.length) { toast('请先上传简历'); return; }
     var pick = pickMaster(rows, wantType);
+    if (!pick) { toast('请先上传 Rudy 的简历'); return; }
     var ins = await sb.from('resume_requests').insert({ type: 'update', resume_id: pick.id, material_ids: ids, status: 'pending' });
     if (ins.error) throw ins.error;
     toast('已提交，约 20 分钟后生成新版' + (RESUME_TYPE_LABEL[resumeTypeOf(pick)] || '业界') + '简历');
@@ -678,6 +750,7 @@ document.getElementById('resume-refresh').addEventListener('click', function () 
 
 /* ---------- 初始化 ---------- */
 loadJobs();
+loadRudyJobs();
 loadPlan();
 loadApps();
 loadAppOptions();
