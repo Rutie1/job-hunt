@@ -1,4 +1,7 @@
-/* 求职助手 v20261005a — 暖纸重设计版 */
+/* 求职助手 v20261201a — 暖纸重设计版（新增 Rudy tab） */
+@media (max-width: 640px) {
+  .tabbar button { font-size: 14.5px; padding-left: 2px; padding-right: 2px; }
+}
 :root {
   --paper: #F6F2E8;
   --paper-deep: #EEE7D2;
